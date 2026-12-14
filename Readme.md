@@ -23,8 +23,20 @@ cool things i learnt that saved me a lot because it cut memory and compute usage
 
 | | Dense | MoE |
 |---|---|---|
-| Layers / heads / width | 8 / 8 / 1024 | 8 / 8 / 768|
+| Width | 1024 | 768 |
 | Experts | none | 4, top-2 |
+| Total parameters | ~134M | ~214M |
+| Parameters used per token | ~134M | ~139M |
+| GPU hours (A100) | 3 | 5 |
+| Peak memory | 65 GB | 73 GB |
+| Loss / perplexity (provisional) | 3.4 / 30 | 3.2 / 24 |
+
+The two models cost about the same per token. Each token in the MoE goes through only 2 of its 4 experts, so it uses about 139M parameters per token, close to the dense model's 134M. But the MoE has about 1.6 times more parameters in total. More capacity at roughly the same cost per token is the usual reason an MoE reaches a lower loss, and that fits what I got: 3.2 against 3.4.
+
+The MoE was slower and used more memory, not less: 5 GPU hours against 3, and 73 GB against 65 GB. That comes from my routing code. Each token is copied once for each of its two experts, the experts run one after another in a Python loop, and the router is a 2-layer MLP. I did not measure inference speed.
+
+I don't treat this result as settled yet. It is one run of each model with one seed, the validation data comes from the same stream as the training data, and the load-balancing loss was not switched on, so I can't show the experts were used evenly.
+
 
 
 ## Training
@@ -72,6 +84,18 @@ There are more than 750 square miles in Washington in the U.S., according to the
 
 
 Temperature 0.8, top-k 40.
+
+### Comparing the samples
+
+Both models get the facts wrong, which is expected at this size. Neither says Paris is in France.
+
+The dense model starts a Wikipedia-style article and then falls apart. It leaves blanks where numbers should be ("located at , with a population density of ."). It probably learned this from the Wikipedia data, where values like coordinates and measurements are often stripped out of the text and leave exactly these gaps. It then drifts into a list of unrelated places and stops mid-sentence.
+
+The MoE writes smoother, more natural sentences and sticks with one made-up story for longer: Paris becomes a city in Washington with a "Miami Heights" neighbourhood. The grammar is better and it reads like ordinary web text, but it is confidently invented.
+
+So the MoE's output reads more fluently, which matches its lower loss, but one prompt per model is not evidence. Sampling at temperature 0.8 is random, so a fair comparison needs several prompts and seeds, or the loss on a properly held-out set.
+
+The parameter counts are my arithmetic from your layer sizes in model.py: a feed-forward layer 4
 
 ## Limits
 
