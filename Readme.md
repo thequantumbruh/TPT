@@ -8,13 +8,13 @@ for more in-depth reading of my code go to the TPT.ipynb file under LLMs reposit
 
 - `model.py`: the transformer and the MoE layer
 - `train.py`: training loop with checkpoint and resume
-- `data.py`: reads the tokenized `.bin` files
-- `evaluate.py`: validation loss, perplexity, bits per token and bits per byte
-- `generate.py`: sampling
+- `data.py`:streams FineWeb-Edu and Wikipedia and mixes them 65/35
+- `evaluate.py`:text generation (temperature, top-k, top-p and repetition penalty). Validation loss, perplexity and bits per byte are not implemented yet
+- `config.py`: empty for now
 
 ## Data and tokenizer
 
-Text comes from FineWeb-Edu (65%) and Wikipedia (35%). The tokenizer is byte-level BPE with a vocabulary of 16,384, trained on the training split only. It averages [x] bytes per token on the validation set.
+Text comes from FineWeb-Edu (65%) and Wikipedia (35%). The tokenizer is byte-level BPE with a vocabulary of 16,384 was trained on the full data stream rather than the training split only. Bytes per token on the validation set has not been measured yet.
 
 cool things i learnt that saved me a lot because it cut memory and compute usage by a large margin was to always train with torch.bfloat16
 
@@ -24,12 +24,12 @@ cool things i learnt that saved me a lot because it cut memory and compute usage
 | | Dense | MoE |
 |---|---|---|
 | Layers / heads / width | 8 / 8 / 1024 | 8 / 8 / 768|
-| Experts | none | 8, top-2 |
+| Experts | none | 4, top-2 |
 
 
 ## Training
 
-Both runs used the same data order, token budget, context length (512), learning rate schedule, seed and GPU.
+Both runs used the same data order, token budget, context length (512), learning rate(constant, no warmup or decay), seed and GPU.
 
 | | Dense | MoE |
 |---|---|---|
@@ -40,7 +40,7 @@ Both runs used the same data order, token budget, context length (512), learning
 
 ## Results
 
-All numbers are on the held-out validation set.
+These numbers are provisional. The validation split was drawn from the same shuffled stream as the training data, so it is not truly held out, and the code that computed them is not in this repo yet.
 
 | | Loss (nats) | Perplexity |
 |---|---|---|
@@ -51,7 +51,7 @@ Perplexity is exp(loss).
 
 For the dense Layer I aimed to increase the emb_dim to allow the model to capture more semantic relationships between words but in the end the MoE model was just better and the reason is it had more neural layer, because for the dense layer the emb_dim took a large chunk of the model's total parameters and I really wanted the models total parameter to hover around a hundred million because of compute. I further realised that increasing the embedding dim is less important than increasing the feed forward layer. I also noticed faster inference speed for the MoE although I used a 2 layer MLP for the routing network.
 
-![loss curves](loss_curves.png)
+![loss curves]: not added yet
 
 
 
