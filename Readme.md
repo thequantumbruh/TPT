@@ -95,7 +95,6 @@ The MoE writes smoother, more natural sentences and sticks with one made-up stor
 
 So the MoE's output reads more fluently, which matches its lower loss, but one prompt per model is not evidence. Sampling at temperature 0.8 is random, so a fair comparison needs several prompts and seeds, or the loss on a properly held-out set.
 
-The parameter counts are my arithmetic from your layer sizes in model.py: a feed-forward layer 4
 
 ## Limits
 
